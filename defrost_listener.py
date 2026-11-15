@@ -4,6 +4,7 @@ import logging
 import math
 import os
 import queue
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -14,6 +15,7 @@ from typing import Optional
 import paho.mqtt.client as mqtt
 
 from payload_history import record_payload
+from alert_settings import SettingsError, load_alert_settings
 
 # === Load config.json ===
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
@@ -36,6 +38,12 @@ PAYLOAD_HISTORY_PATH = Path(CONFIG.get("payload_history_path", str(Path(__file__
 ACTIVITY_LOG_LIMIT = 200
 ACTIVITY_LOG_MAX_READ_BYTES = 256 * 1024
 
+ALERTS_SETTINGS_PATH = Path(CONFIG.get("alerts_settings_path", str(Path(__file__).resolve().parent / "alerts_settings.json"))).expanduser()
+if not ALERTS_SETTINGS_PATH.is_absolute():
+    ALERTS_SETTINGS_PATH = Path(__file__).resolve().parent / ALERTS_SETTINGS_PATH
+AUDIO_BACKEND = CONFIG.get("audio_backend", "alsa")
+PULSE_SINK = CONFIG.get("pulse_sink", "")
+
 ALSA_DEVICE = CONFIG.get("alsa_device", "default")
 VOLUME_CONTROL = CONFIG.get("volume_control", "PCM")
 
@@ -54,6 +62,41 @@ logging.basicConfig(
 
 play_queue: "queue.Queue[dict]" = queue.Queue()
 activity_log_lock = threading.Lock()
+
+
+def check_runtime_dependencies() -> bool:
+    """Report missing playback programs before accepting MQTT messages."""
+    if AUDIO_BACKEND not in ("alsa", "pulse"):
+        logging.critical("audio_backend must be 'alsa' or 'pulse'.")
+        return False
+    required_commands = (
+        {"paplay": "pulseaudio-utils"} if AUDIO_BACKEND == "pulse"
+        else {"amixer": "alsa-utils", "aplay": "alsa-utils"}
+    )
+    if ".mp3" in ALLOWED_EXTS:
+        required_commands["mpg123"] = "mpg123"
+
+    missing_commands = sorted(command for command in required_commands if shutil.which(command) is None)
+    if missing_commands:
+        # Include package names in the startup error so a systemd-only operator
+        # can repair the host directly from journalctl without consulting docs.
+        missing_packages = sorted({required_commands[command] for command in missing_commands})
+        logging.critical(
+            "Missing required system programs: %s. On Debian/Raspberry Pi OS, install them with: sudo apt install %s",
+            ", ".join(missing_commands),
+            " ".join(missing_packages),
+        )
+        return False
+
+    # FFmpeg is needed only when a payload or configuration requests digital
+    # gain. Preserve the existing ungained-playback fallback when it is absent.
+    if shutil.which("ffmpeg") is None:
+        logging.warning(
+            "FFmpeg is not installed; digital gain is unavailable. "
+            "On Debian/Raspberry Pi OS, install it with: sudo apt install ffmpeg"
+        )
+
+    return True
 
 
 def clamp(value: float, minimum: float, maximum: float) -> float:
@@ -147,8 +190,20 @@ def record_activity(event: str, clip: str) -> None:
         logging.warning("Could not update playback activity log: %s", exc)
 
 
-def play_clip_with_gain(path: Path, gain_db: float) -> bool:
-    """Render gained PCM with FFmpeg, then play its complete WAV through ALSA."""
+def wav_player_command(path: Path, volume: float) -> list[str]:
+    if AUDIO_BACKEND == "pulse":
+        # Set only this alert's initial stream volume; never move the shared
+        # hardware/master level when music can use the same output.
+        level = round(clamp(number_setting(volume, DEFAULT_VOLUME, "volume"), 0, 100) * 65536 / 100)
+        command = ["paplay", f"--volume={level}", "--stream-name=Defrost alert"]
+        if PULSE_SINK:
+            command.extend(["--device", PULSE_SINK])
+        return command + [str(path)]
+    return ["aplay", "-q", "-D", ALSA_DEVICE, str(path)]
+
+
+def play_clip_with_gain(path: Path, gain_db: float, volume: float = DEFAULT_VOLUME) -> bool:
+    """Render gained PCM with FFmpeg, then play through the configured backend."""
     audio_filter = f"volume={gain_db:g}dB,alimiter=limit=0.95"
     temporary_path: Optional[Path] = None
     try:
@@ -188,11 +243,11 @@ def play_clip_with_gain(path: Path, gain_db: float) -> bool:
             logging.error("FFmpeg stderr: %s", decoder.stderr.strip())
             return False
 
-        player_cmd = ["aplay", "-q", "-D", ALSA_DEVICE, str(temporary_path)]
+        player_cmd = wav_player_command(temporary_path, volume)
         logging.debug("Running: %s", " ".join(player_cmd))
         player = subprocess.run(player_cmd, capture_output=True, text=True)
         if player.returncode != 0:
-            raise RuntimeError(f"aplay exited with status {player.returncode}: {player.stderr.strip()}")
+            raise RuntimeError(f"Audio player exited with status {player.returncode}: {player.stderr.strip()}")
         return True
     finally:
         if temporary_path is not None:
@@ -202,22 +257,32 @@ def play_clip_with_gain(path: Path, gain_db: float) -> bool:
                 logging.warning("Could not remove temporary gained audio: %s", exc)
 
 
-def play_clip(path: Path, gain_db: float = 0):
-    logging.info("Playing clip: %s on device: %s", path.name, ALSA_DEVICE)
+def play_clip(path: Path, gain_db: float = 0, volume: float = DEFAULT_VOLUME):
+    device = (PULSE_SINK or "default PulseAudio sink") if AUDIO_BACKEND == "pulse" else ALSA_DEVICE
+    logging.info("Playing clip: %s on device: %s", path.name, device)
 
     if gain_db:
         logging.info("Applying %.1f dB digital gain", gain_db)
         try:
-            if play_clip_with_gain(path, gain_db):
+            if play_clip_with_gain(path, gain_db, volume):
                 return
         except Exception as exc:
             logging.error("Error while playing with gain: %s", exc)
             return
 
     if path.suffix.lower() == ".wav":
-        cmd = ["aplay", "-q", "-D", ALSA_DEVICE, str(path)]
+        cmd = wav_player_command(path, volume)
     elif path.suffix.lower() == ".mp3":
-        cmd = ["mpg123", "-q", "-a", ALSA_DEVICE, str(path)]
+        if AUDIO_BACKEND == "pulse":
+            # mpg123's software scale affects this decoded clip only. The pulse
+            # module is explicit so an unavailable server cannot fall back to ALSA.
+            scale = round(clamp(number_setting(volume, DEFAULT_VOLUME, "volume"), 0, 100) * 32768 / 100)
+            cmd = ["mpg123", "-q", "-o", "pulse", "-f", str(scale)]
+            if PULSE_SINK:
+                cmd.extend(["-a", PULSE_SINK])
+            cmd.append(str(path))
+        else:
+            cmd = ["mpg123", "-q", "-a", ALSA_DEVICE, str(path)]
     else:
         logging.error("No handler for extension: %s", path.suffix)
         return
@@ -256,24 +321,50 @@ def get_gain_db(path: Path, meta: dict) -> float:
     return bounded_gain_db
 
 
+def alert_settings():
+    """Read the saved preference each time; never assume stale cached state."""
+    try:
+        return load_alert_settings(ALERTS_SETTINGS_PATH)
+    except SettingsError as exc:
+        logging.error("Alerts settings unavailable; skipping playback (%s)", type(exc).__name__)
+        return None
+
+
 def playback_worker():
     logging.info("Playback worker ready.")
     while True:
         item = play_queue.get()
-        if item is None:
-            break
-
-        clip_path = item.get("path")
-        meta = item.get("meta", {})
-
-        volume = meta.get("volume", DEFAULT_VOLUME)
-        set_volume(volume)
-
-        gain_db = get_gain_db(clip_path, meta)
-        record_activity("playing", clip_path.name)
-        play_clip(clip_path, gain_db)
-        record_activity("playback attempt ended", clip_path.name)
-        play_queue.task_done()
+        try:
+            if item is None:
+                break
+            clip_path = item["path"]
+            settings = alert_settings()
+            # Generation invalidates all requests accepted before an off/on
+            # transition, even when the worker was busy and never saw 'off'.
+            if settings is None or not settings["alerts_enabled"] or item["generation"] != settings["generation"]:
+                record_activity("skipped alert", clip_path.name)
+                continue
+            meta = item.get("meta", {})
+            volume = meta.get("volume", DEFAULT_VOLUME)
+            gain_db = get_gain_db(clip_path, meta)
+            if AUDIO_BACKEND == "alsa":
+                set_volume(volume)
+            record_activity("playing", clip_path.name)
+            # Volume setup and activity persistence can block. Recheck after
+            # those operations so disabling during setup still cancels a clip
+            # that has not yet been dispatched to the player.
+            settings = alert_settings()
+            if settings is None or not settings["alerts_enabled"] or item["generation"] != settings["generation"]:
+                record_activity("skipped alert", clip_path.name)
+                continue
+            play_clip(clip_path, gain_db, volume)
+            record_activity("playback attempt ended", clip_path.name)
+        except Exception:
+            # One bad request or failed player must not strand subsequent FIFO
+            # entries or leave Queue.join() waiting for an unfinished task.
+            logging.exception("Alert playback attempt failed")
+        finally:
+            play_queue.task_done()
 
 
 def handle_message(payload_raw: bytes):
@@ -314,8 +405,12 @@ def handle_message(payload_raw: bytes):
         record_activity("ignored trigger", sanitize_clip_name(str(clip_name)))
         return
 
+    settings = alert_settings()
+    if settings is None or not settings["alerts_enabled"]:
+        record_activity("skipped alert", clip_path.name)
+        return
     record_activity("triggered", clip_path.name)
-    play_queue.put({"path": clip_path, "meta": meta})
+    play_queue.put({"path": clip_path, "meta": meta, "generation": settings["generation"]})
 
 
 def on_connect(client, userdata, flags, reason_code, properties=None):
@@ -332,6 +427,9 @@ def on_message(client, userdata, msg):
 
 
 def main():
+    if not check_runtime_dependencies():
+        return 1
+
     worker = threading.Thread(target=playback_worker, daemon=True)
     worker.start()
 
@@ -349,6 +447,8 @@ def main():
         worker.join()
         client.disconnect()
 
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

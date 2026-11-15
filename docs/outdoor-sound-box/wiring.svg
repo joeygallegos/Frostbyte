@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080">
+<rect width="1600" height="1080" fill="white"/>
+<defs>
+</defs><g font-family="Segoe UI,Arial,sans-serif">
+<rect x="40" y="115" width="650" height="385" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="365.0" y="201.5" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">PROPOSED GPIO MAP · Waveshare S3-Zero-M</text>
+<text x="365.0" y="226.5" font-size="16.0" text-anchor="middle" fill="#334155">GPIO4 → U3 BCLK; GPIO5 → U3 LRC / LRCLK</text>
+<text x="365.0" y="251.5" font-size="16.0" text-anchor="middle" fill="#334155">GPIO6 → U3 DIN (MP3 decoded by ESP32)</text>
+<text x="365.0" y="276.5" font-size="16.0" text-anchor="middle" fill="#334155">GPIO10 → SD CS; GPIO11 → SD DI / CMD (MOSI)</text>
+<text x="365.0" y="301.5" font-size="16.0" text-anchor="middle" fill="#334155">GPIO12 → SD CLK; GPIO13 ← SD DO / DAT0 (MISO)</text>
+<text x="365.0" y="326.5" font-size="16.0" text-anchor="middle" fill="#334155">GPIO7 ← dry-contact filter (active-low)</text>
+<text x="365.0" y="351.5" font-size="16.0" text-anchor="middle" fill="#334155">3V3 → SD 3V + pull-up; common GND</text>
+<text x="365.0" y="376.5" font-size="16.0" text-anchor="middle" fill="#334155">Regulated 5 V → ESP32 5V input + U3 VIN</text>
+<text x="365.0" y="401.5" font-size="16.0" text-anchor="middle" fill="#334155">One amplifier; one 8 Ω passive rock; second rock is spare.</text>
+<text x="365.0" y="426.5" font-size="16.0" text-anchor="middle" fill="#334155">Confirm exact board pinout before assembly.</text>
+<rect x="760" y="115" width="790" height="190" rx="14" fill="#fefce8" stroke="#a16207" stroke-width="2"/>
+<text x="1155.0" y="157.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">BASELINE · outdoor PIR with isolated alarm contacts</text>
+<text x="1155.0" y="181.0" font-size="16.0" text-anchor="middle" fill="#334155">PIR + / − supply terminals → fused 12 V / GND</text>
+<text x="1155.0" y="205.0" font-size="16.0" text-anchor="middle" fill="#334155">Isolated COM → controller GND; isolated N.O. → R2 → GPIO7</text>
+<text x="1155.0" y="229.0" font-size="16.0" text-anchor="middle" fill="#334155">R2 = 1 kΩ; R1 = 10 kΩ from GPIO7 to 3.3 V</text>
+<text x="1155.0" y="253.0" font-size="16.0" text-anchor="middle" fill="#334155">C2 = 100 nF from GPIO7 to GND; firmware debounce still required</text>
+<text x="1155.0" y="277.0" font-size="16.0" text-anchor="middle" fill="#334155">Optex LX-402: IP54 outdoor, 12 V, ~60 s warm-up.</text>
+<rect x="760" y="345" width="790" height="245" rx="14" fill="#fff1f2" stroke="#be123c" stroke-width="2"/>
+<text x="1155.0" y="386.5" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">IP65 BUDGET CANDIDATE · NOT a direct substitute</text>
+<text x="1155.0" y="411.5" font-size="16.0" text-anchor="middle" fill="#334155">Sunbright DC12V-Motion-Sensor · $25.99 listed</text>
+<text x="1155.0" y="436.5" font-size="16.0" text-anchor="middle" fill="#334155">Brown: +12 V input; blue: 0 V; red: switched +12 V output</text>
+<text x="1155.0" y="461.5" font-size="16.0" text-anchor="middle" fill="#334155">Red MUST NOT connect directly to ESP32 GPIO.</text>
+<text x="1155.0" y="486.5" font-size="16.0" text-anchor="middle" fill="#334155">Requires a rated optocoupler interface after compatibility is verified.</text>
+<text x="1155.0" y="511.5" font-size="16.0" text-anchor="middle" fill="#334155">Listing specifies 5–30 W LED loads + long hold times.</text>
+<text x="1155.0" y="536.5" font-size="16.0" text-anchor="middle" fill="#334155">Confirm low-load operation, leakage and daytime mode first.</text>
+<text x="1155.0" y="561.5" font-size="16.0" text-anchor="middle" fill="#334155">No hot dummy load proposed. Keep this option off the buy list for now.</text>
+<rect x="40" y="540" width="650" height="210" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="365.0" y="580.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">AUDIO / POWER ASSEMBLY</text>
+<text x="365.0" y="604.0" font-size="16.0" text-anchor="middle" fill="#334155">U3 uses its default (L + R) / 2 mono mix.</text>
+<text x="365.0" y="628.0" font-size="16.0" text-anchor="middle" fill="#334155">U3 OUT+ / OUT− → outdoor cable → sealed splices → ONE rock.</text>
+<text x="365.0" y="652.0" font-size="16.0" text-anchor="middle" fill="#334155">Do not ground speaker − or connect a second rock to this channel.</text>
+<text x="365.0" y="676.0" font-size="16.0" text-anchor="middle" fill="#334155">470 µF / ≥10 V across 5 V / GND near amp; correct polarity.</text>
+<text x="365.0" y="700.0" font-size="16.0" text-anchor="middle" fill="#334155">Short outdoor speaker cable (target ≤10 ft); test actual clips.</text>
+<text x="365.0" y="724.0" font-size="16.0" text-anchor="middle" fill="#334155">Disconnect external DC before connecting computer USB.</text>
+<rect x="760" y="630" width="790" height="215" rx="14" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+<text x="1155.0" y="672.5" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">OUTDOOR MECHANICAL DESIGN</text>
+<text x="1155.0" y="696.5" font-size="16.0" text-anchor="middle" fill="#334155">Weatherproof electronics box; NO speaker openings or speaker gaskets.</text>
+<text x="1155.0" y="720.5" font-size="16.0" text-anchor="middle" fill="#334155">Three glands: DC power / outdoor PIR cable / outdoor speaker cable.</text>
+<text x="1155.0" y="744.5" font-size="16.0" text-anchor="middle" fill="#334155">Use wet-location cable and gel-filled weatherproof speaker splices.</text>
+<text x="1155.0" y="768.5" font-size="16.0" text-anchor="middle" fill="#334155">Rock upright on well-drained ground; keep factory cabinet intact.</text>
+<text x="1155.0" y="792.5" font-size="16.0" text-anchor="middle" fill="#334155">Keep card and electronics dry; hydrophobic pressure vent + drip loops.</text>
+<text x="1155.0" y="816.5" font-size="16.0" text-anchor="middle" fill="#334155">Adapter / mains stay dry; no ordinary glass / acrylic over the PIR.</text>
+<rect x="40" y="790" width="650" height="170" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="365.0" y="822.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">BEFORE DEPLOYMENT</text>
+<text x="365.0" y="846.0" font-size="16.0" text-anchor="middle" fill="#334155">Meter-check 12 V polarity + 5 V / 3.3 V rails before plugging boards in.</text>
+<text x="365.0" y="870.0" font-size="16.0" text-anchor="middle" fill="#334155">Check SD write + Wi-Fi + audio for resets and supply sag.</text>
+<text x="365.0" y="894.0" font-size="16.0" text-anchor="middle" fill="#334155">Test full-volume temperature in the closed enclosure.</text>
+<text x="365.0" y="918.0" font-size="16.0" text-anchor="middle" fill="#334155">Test water ingress unpowered; verify 10 ft detection / audibility.</text>
+<text x="365.0" y="942.0" font-size="16.0" text-anchor="middle" fill="#334155">Upload interruption, card-full, no-MP3 and reboot behavior need tests.</text>
+<text x="40" y="56" font-size="32" font-weight="700" fill="#172033">Wiring / power boundaries / sensor options</text>
+<text x="760" y="912" font-size="18" font-weight="400" fill="#475569">Architecture proposal, not a certified enclosure or production schematic.</text>
+<text x="760" y="940" font-size="18" font-weight="400" fill="#475569">Parts, supplier links, allowances and sensor tradeoffs: parts-list.md</text>
+<text x="760" y="968" font-size="18" font-weight="400" fill="#475569">No firmware or hardware tests have been performed.</text>
+</g></svg>

@@ -1,0 +1,236 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="Frostbyte hardware planning" version="24.7.17">
+  <diagram id="page-1" name="1 - Hardware architecture">
+    <mxGraphModel dx="1600" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Frostbyte / outdoor rock-speaker box" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=34;fontStyle=1;fontColor=#172033;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1500" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Random MP3 on motion · local Wi-Fi uploads · one wired rock · separate dry electronics · DC powered" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=19;fontStyle=0;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="40" y="78" width="1500" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="enclosure" value="&lt;b&gt;ENC1 · WEATHERPROOF ELECTRONICS BOX&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#94a3b8;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;dashed=1;dashPattern=8 5;verticalAlign=top;align=left;spacingTop=16;spacingLeft=24;" vertex="1" parent="1">
+          <mxGeometry x="350" y="130" width="830" height="800" as="geometry" />
+        </mxCell>
+        <mxCell id="enclnote" value="Electronics only. Three sealed cable entries + pressure vent. No speaker cutouts." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=16;fontStyle=0;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="380" y="167" width="770" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="adapter" value="&lt;b&gt;PS1 · 12 V DC adapter&lt;/b&gt;&lt;br&gt;Regulated · at least 2 A&lt;br&gt;Adapter stays indoors / dry" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#c2410c;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="200" width="250" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="entry" value="&lt;b&gt;J1 + F1 · power entry&lt;/b&gt;&lt;br&gt;Barrel joint inside box&lt;br&gt;Cable gland + 2 A fuse" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#c2410c;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="400" y="230" width="250" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="buck" value="&lt;b&gt;U5 · 12 V → 5 V UBEC&lt;/b&gt;&lt;br&gt;Adafruit 1385 · 5 V / 3 A&lt;br&gt;5 V bus to ESP32 + one amp" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#c2410c;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="230" width="270" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="esp" value="&lt;b&gt;U1 · ESP32-S3-Zero-M&lt;/b&gt;&lt;br&gt;4 MB flash / 2 MB PSRAM&lt;br&gt;C firmware: motion + random MP3&lt;br&gt;MP3 decode → PCM / I2S&lt;br&gt;HTTP upload server + settings" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="415" width="290" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="sd" value="&lt;b&gt;U2 + SD1 · microSD&lt;/b&gt;&lt;br&gt;Adafruit 4682 · 3.3 V only&lt;br&gt;16 / 32 GB FAT32&lt;br&gt;Completed MP3s + upload temp files" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="400" y="440" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="amps" value="&lt;b&gt;U3 · one MAX98357A&lt;/b&gt;&lt;br&gt;Adafruit 3006 · powered at 5 V&lt;br&gt;I2S PCM → mono speaker drive&lt;br&gt;Up to 1.8 W at 8 Ω / 10% THD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#15803d;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="790" y="710" width="290" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="speaker1" value="&lt;b&gt;SP1 · wired rock speaker&lt;/b&gt;&lt;br&gt;Theater Solutions R4S · 8 Ω&lt;br&gt;Use ONE rock from 2R4S pair&lt;br&gt;Weather-resistant sealed cabinet&lt;br&gt;Upright, above puddles / runoff&lt;br&gt;No separate power or Bluetooth" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#15803d;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="680" width="290" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="speakerlimit" value="&lt;b&gt;AUDITION BEFORE DEPLOYMENT&lt;/b&gt;&lt;br&gt;Low-power baseline for nearby clips.&lt;br&gt;Manufacturer recommends 10–125 W;&lt;br&gt;this amp is below that range.&lt;br&gt;Test actual clean volume at 10 ft.&lt;br&gt;If insufficient: line DAC + larger amp&lt;br&gt;need separate selection / power review.&lt;br&gt;Second supplied rock stays a spare." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#c2410c;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="360" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="phone" value="&lt;b&gt;Phone / laptop browser&lt;/b&gt;&lt;br&gt;Join Frostbyte Wi-Fi&lt;br&gt;Open local upload page&lt;br&gt;No router or internet needed" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#faf5ff;strokeColor=#9333ea;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="420" width="250" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="pir" value="&lt;b&gt;PIR1 · outdoor wired PIR&lt;/b&gt;&lt;br&gt;Optex LX-402 example&lt;br&gt;12 V supply · isolated contacts&lt;br&gt;IP54 outdoor, NOT IP65&lt;br&gt;Aim at path, away from foliage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#a16207;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="680" width="250" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="input" value="&lt;b&gt;3.3 V dry-contact input&lt;/b&gt;&lt;br&gt;COM → GND; N.O. → input filter&lt;br&gt;10 kΩ pull-up + 1 kΩ + 100 nF&lt;br&gt;GPIO7 · motion pulls input low" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#a16207;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="400" y="680" width="290" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="rules" value="BEHAVIOR&lt;br&gt;Random clip on motion&lt;br&gt;Cooldown → re-arm&lt;br&gt;Uploads pause motion playback&lt;br&gt;Automatic start after power returns" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=17;fontStyle=0;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="165" width="320" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#c2410c;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#c2410c;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="290" y="255" as="sourcePoint" />
+            <mxPoint x="400" y="255" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1-label" value="12 V DC" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#c2410c;" vertex="1" parent="1">
+          <mxGeometry x="292" y="218" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=none;rounded=0;html=1;strokeColor=#c2410c;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#c2410c;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="650" y="270" as="sourcePoint" />
+            <mxPoint x="790" y="270" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2-label" value="12 V" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#c2410c;" vertex="1" parent="1">
+          <mxGeometry x="690" y="235" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=none;rounded=0;html=1;strokeColor=#c2410c;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#c2410c;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="650" y="295" as="sourcePoint" />
+            <mxPoint x="290" y="750" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="720" y="295" />
+              <mxPoint x="720" y="850" />
+              <mxPoint x="315" y="850" />
+              <mxPoint x="315" y="750" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3-label" value="12 V to PIR (always on)" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#c2410c;" vertex="1" parent="1">
+          <mxGeometry x="380" y="820" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=none;rounded=0;html=1;strokeColor=#c2410c;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#c2410c;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="935" y="330" as="sourcePoint" />
+            <mxPoint x="935" y="415" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4-label" value="5 V" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#c2410c;" vertex="1" parent="1">
+          <mxGeometry x="950" y="358" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=none;rounded=0;html=1;strokeColor=#c2410c;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#c2410c;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1060" y="270" as="sourcePoint" />
+            <mxPoint x="1080" y="745" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1130" y="270" />
+              <mxPoint x="1130" y="745" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5-label" value="5 V branch" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#c2410c;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="635" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=none;rounded=0;html=1;strokeColor=#2563eb;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#2563eb;labelBackgroundColor=#ffffff;startArrow=block;startFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="790" y="500" as="sourcePoint" />
+            <mxPoint x="660" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6-label" value="SPI · 3.3 V logic" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#2563eb;" vertex="1" parent="1">
+          <mxGeometry x="665" y="455" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=none;rounded=0;html=1;strokeColor=#c2410c;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#c2410c;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="790" y="535" as="sourcePoint" />
+            <mxPoint x="530" y="560" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="755" y="535" />
+              <mxPoint x="755" y="610" />
+              <mxPoint x="530" y="610" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7-label" value="3.3 V from onboard regulator" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#c2410c;" vertex="1" parent="1">
+          <mxGeometry x="395" y="605" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=none;rounded=0;html=1;strokeColor=#2563eb;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#2563eb;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="935" y="590" as="sourcePoint" />
+            <mxPoint x="935" y="710" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8-label" value="I2S PCM" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#2563eb;" vertex="1" parent="1">
+          <mxGeometry x="950" y="670" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=none;rounded=0;html=1;strokeColor=#9333ea;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#9333ea;labelBackgroundColor=#ffffff;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="290" y="485" as="sourcePoint" />
+            <mxPoint x="860" y="415" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="330" y="485" />
+              <mxPoint x="330" y="370" />
+              <mxPoint x="860" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9-label" value="2.4 GHz Wi-Fi · HTTP uploads" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#9333ea;" vertex="1" parent="1">
+          <mxGeometry x="420" y="335" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=none;rounded=0;html=1;strokeColor=#a16207;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#a16207;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="290" y="715" as="sourcePoint" />
+            <mxPoint x="400" y="715" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10-label" value="N.O. + COM" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#a16207;" vertex="1" parent="1">
+          <mxGeometry x="295" y="678" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=none;rounded=0;html=1;strokeColor=#a16207;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#a16207;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="690" y="735" as="sourcePoint" />
+            <mxPoint x="790" y="580" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="770" y="735" />
+              <mxPoint x="770" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11-label" value="GPIO7" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#a16207;" vertex="1" parent="1">
+          <mxGeometry x="775" y="635" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=none;rounded=0;html=1;strokeColor=#15803d;strokeWidth=2;endArrow=block;endFill=1;fontSize=15;fontColor=#15803d;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1080" y="790" as="sourcePoint" />
+            <mxPoint x="1250" y="750" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1210" y="790" />
+              <mxPoint x="1210" y="750" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12-label" value="Two speaker wires + / −" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#15803d;" vertex="1" parent="1">
+          <mxGeometry x="1195" y="850" width="300" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="gland3" value="G3: sealed speaker-cable gland&lt;br&gt;J2: weatherproof splices at rock leads" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=15;fontStyle=0;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="1185" y="610" width="360" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="ground" value="Common DC ground. Neither speaker output connects to GND. No rock cabinet drilling." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=16;fontStyle=1;fontColor=#172033;" vertex="1" parent="1">
+          <mxGeometry x="380" y="884" width="780" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" value="POWER = orange    DATA = blue    Wi-Fi = purple    MOTION = amber    SPEAKER DRIVE = green&lt;br&gt;Planning diagram · physical validation pending · waterproof IP65 PIR alternative is conditional (page 2)" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=17;fontStyle=0;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="40" y="960" width="1500" height="65" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-2" name="2 - Wiring and weatherproof PIR options">
+    <mxGraphModel dx="1600" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t2" value="Wiring / power boundaries / sensor options" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=32;fontStyle=1;fontColor=#172033;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1500" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="pins" value="&lt;b&gt;PROPOSED GPIO MAP · Waveshare S3-Zero-M&lt;/b&gt;&lt;br&gt;GPIO4 → U3 BCLK; GPIO5 → U3 LRC / LRCLK&lt;br&gt;GPIO6 → U3 DIN (MP3 decoded by ESP32)&lt;br&gt;GPIO10 → SD CS; GPIO11 → SD DI / CMD (MOSI)&lt;br&gt;GPIO12 → SD CLK; GPIO13 ← SD DO / DAT0 (MISO)&lt;br&gt;GPIO7 ← dry-contact filter (active-low)&lt;br&gt;3V3 → SD 3V + pull-up; common GND&lt;br&gt;Regulated 5 V → ESP32 5V input + U3 VIN&lt;br&gt;One amplifier; one 8 Ω passive rock; second rock is spare.&lt;br&gt;Confirm exact board pinout before assembly." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="115" width="650" height="385" as="geometry" />
+        </mxCell>
+        <mxCell id="contact" value="&lt;b&gt;BASELINE · outdoor PIR with isolated alarm contacts&lt;/b&gt;&lt;br&gt;PIR + / − supply terminals → fused 12 V / GND&lt;br&gt;Isolated COM → controller GND; isolated N.O. → R2 → GPIO7&lt;br&gt;R2 = 1 kΩ; R1 = 10 kΩ from GPIO7 to 3.3 V&lt;br&gt;C2 = 100 nF from GPIO7 to GND; firmware debounce still required&lt;br&gt;Optex LX-402: IP54 outdoor, 12 V, ~60 s warm-up." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#a16207;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="760" y="115" width="790" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="conditional" value="&lt;b&gt;IP65 BUDGET CANDIDATE · NOT a direct substitute&lt;/b&gt;&lt;br&gt;Sunbright DC12V-Motion-Sensor · $25.99 listed&lt;br&gt;Brown: +12 V input; blue: 0 V; red: switched +12 V output&lt;br&gt;Red MUST NOT connect directly to ESP32 GPIO.&lt;br&gt;Requires a rated optocoupler interface after compatibility is verified.&lt;br&gt;Listing specifies 5–30 W LED loads + long hold times.&lt;br&gt;Confirm low-load operation, leakage and daytime mode first.&lt;br&gt;No hot dummy load proposed. Keep this option off the buy list for now." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1f2;strokeColor=#be123c;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="760" y="345" width="790" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="audio" value="&lt;b&gt;AUDIO / POWER ASSEMBLY&lt;/b&gt;&lt;br&gt;U3 uses its default (L + R) / 2 mono mix.&lt;br&gt;U3 OUT+ / OUT− → outdoor cable → sealed splices → ONE rock.&lt;br&gt;Do not ground speaker − or connect a second rock to this channel.&lt;br&gt;470 µF / ≥10 V across 5 V / GND near amp; correct polarity.&lt;br&gt;Short outdoor speaker cable (target ≤10 ft); test actual clips.&lt;br&gt;Disconnect external DC before connecting computer USB." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#15803d;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="540" width="650" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="weather" value="&lt;b&gt;OUTDOOR MECHANICAL DESIGN&lt;/b&gt;&lt;br&gt;Weatherproof electronics box; NO speaker openings or speaker gaskets.&lt;br&gt;Three glands: DC power / outdoor PIR cable / outdoor speaker cable.&lt;br&gt;Use wet-location cable and gel-filled weatherproof speaker splices.&lt;br&gt;Rock upright on well-drained ground; keep factory cabinet intact.&lt;br&gt;Keep card and electronics dry; hydrophobic pressure vent + drip loops.&lt;br&gt;Adapter / mains stay dry; no ordinary glass / acrylic over the PIR." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="760" y="630" width="790" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="checks" value="&lt;b&gt;BEFORE DEPLOYMENT&lt;/b&gt;&lt;br&gt;Meter-check 12 V polarity + 5 V / 3.3 V rails before plugging boards in.&lt;br&gt;Check SD write + Wi-Fi + audio for resets and supply sag.&lt;br&gt;Test full-volume temperature in the closed enclosure.&lt;br&gt;Test water ingress unpowered; verify 10 ft detection / audibility.&lt;br&gt;Upload interruption, card-full, no-MP3 and reboot behavior need tests." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#c2410c;strokeWidth=2;fontColor=#172033;fontSize=17;spacing=12;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="790" width="650" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="end" value="Architecture proposal, not a certified enclosure or production schematic.&lt;br&gt;Parts, supplier links, allowances and sensor tradeoffs: parts-list.md&lt;br&gt;No firmware or hardware tests have been performed." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=18;fontStyle=0;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="760" y="890" width="780" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

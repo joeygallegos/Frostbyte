@@ -1,8 +1,15 @@
 # Frostbyte
 
-Frostbyte is a small MQTT-controlled audio player for Linux systems using ALSA. It
+Frostbyte is a small MQTT-controlled audio player for Linux using ALSA by default,
+with optional PulseAudio-compatible shared output. It
 listens for a filename and playback settings, validates the requested clip, and
 plays requests sequentially through the configured speaker.
+
+For the proposed standalone ESP32 version with a wired outdoor rock speaker, see the
+[HTML plan](docs/outdoor-sound-box/plan.html),
+[requirements](docs/outdoor-sound-box/requirements.md), and
+[hardware parts list and draw.io architecture](docs/outdoor-sound-box/parts-list.md).
+This is a hardware plan; embedded firmware has not been implemented.
 
 ## Requirements
 
@@ -46,8 +53,11 @@ The main settings are:
 | `payload_history_path` | Bounded JSON cache of the latest received MQTT payloads |
 | `allowed_exts` | Accepted filename extensions |
 | `alsa_device` | ALSA playback device, such as `default` or `defrost` |
-| `volume_control` | Mixer control changed by `amixer`, commonly `PCM` or `Master` |
-| `default_volume` | Default hardware output level from 0 to 100 |
+| `volume_control` | ALSA-mode mixer control changed by `amixer`, commonly `PCM` or `Master` |
+| `audio_backend` | `alsa` (default, existing behavior) or `pulse` for shared AirPlay/alert output |
+| `pulse_sink` | Optional verified PulseAudio sink name; otherwise the session default |
+| `alerts_settings_path` | Shared persisted alerts preference; defaults to `alerts_settings.json` beside the scripts |
+| `default_volume` | Default level from 0 to 100: hardware in ALSA mode, alert-only in Pulse mode |
 | `default_gain_db` | Digital gain applied to every clip unless overridden |
 | `max_gain_db` | Upper safety bound for requested gain (capped at 30 dB) |
 | `clip_gains_db` | Persistent gain overrides keyed by exact filename |
@@ -196,7 +206,8 @@ must exist inside `audio_dir` with an allowed extension.
 
 ## Make quiet clips louder
 
-`volume` controls the ALSA mixer and cannot go above 100. To amplify a quiet
+`volume` controls the ALSA mixer in default ALSA mode, or only the alert's
+playback level in `pulse` mode, and cannot go above 100. To amplify a quiet
 recording beyond that ceiling, add `gain_db` to the message:
 
 ```bash
@@ -224,7 +235,66 @@ An explicit message-level `gain_db` overrides the per-file setting. The per-file
 setting overrides `default_gain_db`. If FFmpeg is unavailable, Frostbyte logs a
 warning and plays the clip without gain.
 
+## AirPlay and the alerts toggle
+
+Open **Settings** in the website and turn **Alerts enabled** off before playing
+music. Turn it back on when finished. The saved choice survives restarts and
+reboots. Turning alerts off lets the current clip finish and discards pending
+requests; new MQTT requests are recorded as skipped. Reenabling never replays
+discarded requests. Browser previews and **This device** playback still work.
+
+AirPlay stays available independently of this setting. There is no ducking or
+automatic music detection; if alerts are left enabled, music and alerts may mix.
+Use the iPhone's AirPlay output picker, not Spotify Connect. The phone remains
+the source; no Spotify credentials or API integration are needed.
+
+On iPhone, start Spotify, open Control Center, press and hold the audio tile,
+then tap its AirPlay output icon and select **FrostByte02**. It may not appear
+in Spotify's ordinary Connect list. Use the same home Wi-Fi as the speaker.
+See [Apple's audio streaming instructions](https://support.apple.com/en-gb/105068).
+
+To rename the speaker when moving it, open **Settings → AirPlay speaker name**,
+enter a name such as **Backyard speakers** or **Front yard**, and choose **Save
+name**. Saving briefly disconnects AirPlay; select the speaker again on the
+iPhone. The name survives restarts. Saving the same name does not restart music.
+The alert toggle, MQTT topics and alert queue are unaffected. Names are limited
+to 50 UTF-8 bytes; percent signs and control characters are not supported.
+
+Name control uses the optional `airplay_name_path` config setting, pointing to
+a dedicated writable libconfig fragment included inside the receiver's `general`
+section. The website and receiver must run as the same user; the website restarts
+only that user's `shairport-sync.service`, without sudo. See the deployment
+runbook for setup. Hosts without this configuration keep alert playback working
+and display name control as unavailable.
+
+The setting affects all requests received by the listener, including Home
+Assistant and website MQTT requests. Website **Queued** still means broker
+acceptance, not a guarantee of speaker playback. Anyone with access to the
+existing unauthenticated website can also change the alerts preference.
+
+Both services must use the same absolute `alerts_settings_path`. Its parent
+must be writable by the website account and its contents readable by the
+listener. Missing state initially defaults to enabled. Unreadable or invalid
+state produces an error and suppresses alerts until repaired; it does not
+silently reset an off preference. Do not delete the state file to toggle alerts.
+
+The application retains ALSA playback by default. Shared output is opt-in via
+`audio_backend: "pulse"` and requires a working local PulseAudio-compatible
+session, `paplay`, and an `mpg123` build with PulseAudio support. Existing gain
+processing still uses FFmpeg. No new Python dependencies are required.
+
+See the [approved scope and acceptance checks](docs/airplay-plan.md) and
+[deployment/rollback runbook](docs/airplay-deployment.md) before migrating the
+host. Live analog playback, service startup and iPhone acceptance must be tested
+on FrostByte02; local unit tests do not establish hardware readiness.
+
 ## Troubleshooting
+
+If website queueing reports **MQTT publishing is unavailable**, check the Python
+in `systemctl cat frostbyte-audio-manager.service`. It must be the virtualenv
+Python that can import `paho.mqtt.publish`. Run the website's `--install` command
+with that interpreter, rather than installing packages into system Python. On
+FrostByte02 the working interpreter is `/opt/joey/defrost/venv/bin/python`.
 
 Run automated checks with `python -m unittest discover`. Soundboard script tests
 also use Node.js when available and are skipped if it is not installed; Node.js

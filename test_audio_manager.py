@@ -19,6 +19,9 @@ class AudioManagerTests(unittest.TestCase):
         self.server.audio_directory = self.directory
         self.server.activity_log_path = self.directory / audio_manager.ACTIVITY_LOG_NAME
         self.server.payload_history_path = self.directory / audio_manager.PAYLOAD_HISTORY_NAME
+        self.server.alerts_settings_path = self.directory / "alerts_settings.json"
+        self.server.airplay_name_path = self.directory / "airplay-name.conf"
+        self.server.airplay_name_path.write_text('name = "FrostByte02";\n')
         self.server.mqtt_topic = "home/ambient-audio"
         self.published_payloads = []
         self.server.publish_payload = self.published_payloads.append
@@ -55,6 +58,62 @@ class AudioManagerTests(unittest.TestCase):
                 self.assertIn(audio_manager.escape(topic) + "</code>", page)
                 self.assertNotIn("__MQTT_TOPIC__", page)
                 self.assertNotIn("audio/<script>", page)
+
+    def test_settings_api_persists_only_alert_preference_and_generation(self):
+        self.assertEqual(json.loads(self.request("GET", "/api/settings")[1]), {"alerts_enabled": True, "generation": 0})
+        for enabled, generation in ((False, 1), (True, 1), (False, 2)):
+            status, payload = self.request("PUT", "/api/settings", json.dumps({"alerts_enabled": enabled}), {"Content-Type": "application/json"})
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(payload), {"alerts_enabled": enabled, "generation": generation})
+        self.assertFalse(json.loads(self.request("GET", "/api/settings")[1])["alerts_enabled"])
+
+    def test_airplay_name_api_is_independent_of_alert_settings(self):
+        self.assertEqual(json.loads(self.request("GET", "/api/airplay")[1]), {"airplay_name": "FrostByte02"})
+        with patch("airplay_settings.restart_airplay") as restart:
+            status, body = self.request("PUT", "/api/airplay", json.dumps({"airplay_name": "Backyard speakers"}), {"Content-Type": "application/json"})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["airplay_name"], "Backyard speakers")
+        restart.assert_called_once()
+        self.assertFalse(self.server.alerts_settings_path.exists())
+        self.assertEqual(json.loads(self.request("GET", "/api/airplay")[1])["airplay_name"], "Backyard speakers")
+
+    def test_airplay_api_rejects_other_settings_and_reports_apply_failure(self):
+        for value in ({"airplay_name": ""}, {"airplay_name": "%H"}, {"airplay_name": 1}, {"airplay_name": "Front yard", "command": "anything"}):
+            self.assertEqual(self.request("PUT", "/api/airplay", json.dumps(value), {"Content-Type": "application/json"})[0], 400)
+        with patch("airplay_settings.restart_airplay", side_effect=OSError("private details")):
+            status, body = self.request("PUT", "/api/airplay", '{"airplay_name":"Front yard"}', {"Content-Type": "application/json"})
+        self.assertEqual(status, 503)
+        self.assertNotIn("private details", body)
+        self.assertEqual(json.loads(self.request("GET", "/api/airplay")[1])["airplay_name"], "FrostByte02")
+        self.server.airplay_name_path = None
+        self.assertEqual(self.request("GET", "/api/airplay")[0], 503)
+
+    def test_settings_api_rejects_arbitrary_config_and_invalid_types(self):
+        for value in ({"alerts_enabled": 0}, {"alerts_enabled": "false"}, {}, [],
+                      {"alerts_enabled": False, "mqtt_host": "elsewhere"}, {"alerts_enabled": True, "generation": 0}):
+            with self.subTest(value=value):
+                status, _ = self.request("PUT", "/api/settings", json.dumps(value), {"Content-Type": "application/json"})
+                self.assertEqual(status, 400)
+        self.assertEqual(self.request("PUT", "/api/settings", "{}", {"Content-Type": "text/plain"})[0], 415)
+        self.assertEqual(self.request("PUT", "/api/settings", "{" * 1025, {"Content-Type": "application/json"})[0], 413)
+        self.assertEqual(self.request("PUT", "/api/settings", "{", {"Content-Type": "application/json"})[0], 400)
+        self.assertFalse(self.server.alerts_settings_path.exists())
+
+    def test_settings_failure_does_not_expose_private_details(self):
+        self.server.alerts_settings_path.write_text("invalid")
+        self.assertEqual(self.request("GET", "/api/settings")[0], 503)
+        status, payload = self.request("PUT", "/api/settings", '{"alerts_enabled":false}', {"Content-Type": "application/json"})
+        self.assertEqual(status, 503)
+        self.assertNotIn(str(self.directory), payload)
+        self.assertEqual(self.server.alerts_settings_path.read_text(), "invalid")
+
+    def test_page_explains_alert_toggle_and_preserves_local_playback(self):
+        status, page = self.request("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertIn('data-tab="settings"', page)
+        self.assertIn('id="alerts-enabled"', page)
+        self.assertIn("Requests received while off are discarded", page)
+        self.assertIn("Browser playback is unaffected", page)
 
     def test_server_uses_same_topic_for_display_and_publishing(self):
         for config, topic in (({}, "home/ambient-audio"), ({"mqtt_topic": "speakers/requests"}, "speakers/requests")):

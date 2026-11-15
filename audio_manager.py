@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import unquote, urlparse
 
+from alert_settings import SettingsError, load_alert_settings, save_alert_settings
+from airplay_settings import AirPlaySettingsError, read_name, save_name
 from payload_history import read_payload_history
 
 
@@ -40,9 +42,12 @@ PAGE = """<!doctype html>
 body{font:16px system-ui,sans-serif;max-width:800px;margin:3rem auto;padding:0 1rem;color:#1f2937}h1{margin-bottom:.25rem}
 form{display:flex;gap:.75rem;align-items:center;margin:2rem 0}button{padding:.45rem .75rem;cursor:pointer}li{display:flex;gap:.75rem;align-items:center;padding:.65rem 0;border-bottom:1px solid #ddd}li span{flex:1}.status{min-height:1.5em;color:#9b1c1c}.tabs{display:flex;gap:.5rem;margin:2rem 0 0}.tabs button[aria-selected="true"]{font-weight:700}.hidden{display:none}.event,.payload{display:block}.event time,.payload time{display:block;color:#6b7280;font-size:.85em}.payload pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f4f6;padding:.75rem}.payload button{margin-top:.25rem}#payload-form{display:block}textarea{box-sizing:border-box;width:100%;font:14px ui-monospace,monospace;padding:.75rem}audio{max-width:100%}
 .tabs{flex-wrap:wrap}.soundboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;padding:1rem;background:#111827;border-radius:1rem}.sound-pad{min-width:0;min-height:110px;aspect-ratio:1;border:2px solid var(--pad-color);border-radius:.65rem;background:#1f2937;color:#f9fafb;box-shadow:inset 0 -6px 0 var(--pad-color);font:600 .95rem system-ui,sans-serif;overflow-wrap:anywhere;touch-action:manipulation}.sound-pad:hover{background:#374151}.sound-pad:focus-visible{outline:3px solid #fff;outline-offset:3px}.sound-pad:active{transform:translateY(2px)}.sound-pad:disabled{opacity:.65;cursor:wait}.sound-pad.queued{background:#14532d}.sound-pad.failed{background:#7f1d1d}.sound-pad span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.sound-pad small{display:block;margin-top:.5rem;font-weight:400}#soundboard-message{color:#334155}@media(max-width:520px){.soundboard{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#airplay-name-form{flex-wrap:wrap}#airplay-name{flex:1;min-width:10rem;padding:.4rem}
 </style></head><body><h1>Frostbyte Audio Manager</h1><p>Upload, preview, or queue MP3 and WAV clips.</p>
 <p>Configured listening topic: <code style="overflow-wrap:anywhere">__MQTT_TOPIC__</code></p>
-<nav class="tabs" aria-label="Audio manager sections"><button type="button" data-tab="files" aria-controls="files-panel" aria-selected="true">Files</button><button type="button" data-tab="soundboard" aria-controls="soundboard-panel" aria-selected="false">Soundboard</button><button type="button" data-tab="activity" aria-controls="activity-panel" aria-selected="false">Playback activity</button><button type="button" data-tab="payloads" aria-controls="payloads-panel" aria-selected="false">Payload history</button></nav>
+<nav class="tabs" aria-label="Audio manager sections"><button type="button" data-tab="files" aria-controls="files-panel" aria-selected="true">Files</button><button type="button" data-tab="soundboard" aria-controls="soundboard-panel" aria-selected="false">Soundboard</button><button type="button" data-tab="activity" aria-controls="activity-panel" aria-selected="false">Playback activity</button><button type="button" data-tab="payloads" aria-controls="payloads-panel" aria-selected="false">Payload history</button><button type="button" data-tab="settings" aria-controls="settings-panel" aria-selected="false">Settings</button></nav>
+<section id="settings-panel" class="hidden" role="tabpanel" aria-label="Settings"><h2>Settings</h2><p><label><input id="alerts-enabled" type="checkbox" disabled aria-describedby="alerts-help"> Alerts enabled</label></p><p id="alerts-help">Turn off alerts while playing music. Requests received while off are discarded. Pending alerts are discarded; a clip already playing will finish. This setting is remembered after a restart. Browser playback is unaffected.</p><p><button type="button" id="refresh-settings">Refresh setting</button></p><p id="settings-message" class="status" role="status"></p>
+<form id="airplay-name-form"><label for="airplay-name">AirPlay speaker name</label><input id="airplay-name" type="text" placeholder="Backyard speakers" maxlength="50" required disabled aria-describedby="airplay-name-help"><button id="save-airplay-name" disabled>Save name</button></form><p id="airplay-name-help">Shown in the iPhone AirPlay picker. Saving briefly disconnects music; select the speaker again afterward. Alerts are unaffected.</p><p><button type="button" id="refresh-airplay-name">Refresh name</button></p><p id="airplay-name-message" class="status" role="status"></p></section>
 <section id="files-panel" role="tabpanel"><form id="upload"><input name="audio" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" required><button>Upload</button></form><p id="message" class="status" role="status"></p><ul id="files"></ul></section>
 <section id="soundboard-panel" class="hidden" role="tabpanel" aria-label="Soundboard"><h2>Soundboard</h2><p>Tap a pad to play a clip. Use Tab to focus a pad, then Enter or Space to trigger it.</p><p><label for="soundboard-output">Play on </label><select id="soundboard-output"><option value="local">This device</option><option value="mqtt">MQTT speaker</option></select> <button type="button" id="refresh-soundboard">Refresh sounds</button></p><p id="soundboard-help">This device: plays through this browser. A new clip replaces the current clip.</p><audio id="soundboard-player" controls preload="none" aria-label="Soundboard playback"></audio><p id="soundboard-message" class="status" role="status"></p><div id="soundboard" class="soundboard" aria-label="Sound pads"></div></section>
 <section id="activity-panel" class="hidden" role="tabpanel"><p><button type="button" id="refresh-activity">Refresh activity</button></p><p id="activity-message" class="status" role="status"></p><ul id="activity"></ul></section>
@@ -55,6 +60,65 @@ form{display:flex;gap:.75rem;align-items:center;margin:2rem 0}button{padding:.45
   "gain_db": 3
 }</textarea><p><button>Queue payload</button> <button type="button" id="refresh-payloads">Refresh history</button></p></form><p id="payload-message" class="status" role="status"></p><ul id="payload-history"></ul></section><script>
 const message=document.querySelector('#message'),files=document.querySelector('#files'),activity=document.querySelector('#activity'),activityMessage=document.querySelector('#activity-message'),payloadMessage=document.querySelector('#payload-message'),payloadHistory=document.querySelector('#payload-history');
+const alertsEnabled=document.querySelector('#alerts-enabled'),settingsMessage=document.querySelector('#settings-message');
+async function refreshSettings(){
+  alertsEnabled.disabled=true;
+  settingsMessage.textContent='Loading setting…';
+  try{
+    const response=await fetch('/api/settings',{cache:'no-store'});
+    if(!response.ok)throw new Error('Request failed');
+    const state=await response.json();
+    alertsEnabled.checked=state.alerts_enabled;
+    alertsEnabled.disabled=false;
+    settingsMessage.textContent=state.alerts_enabled?'Alerts are enabled.':'Alerts are disabled. Requests will be discarded.';
+  }catch(error){settingsMessage.textContent='Could not read the alert setting. Refresh to try again.'}
+}
+alertsEnabled.onchange=async()=>{
+  const enabled=alertsEnabled.checked;
+  alertsEnabled.disabled=true;
+  settingsMessage.textContent='Saving…';
+  try{
+    const response=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({alerts_enabled:enabled})});
+    if(!response.ok)throw new Error('Request failed');
+    const state=await response.json();
+    alertsEnabled.checked=state.alerts_enabled;
+    alertsEnabled.disabled=false;
+    settingsMessage.textContent=state.alerts_enabled?'Alerts are enabled.':'Alerts are disabled. Requests will be discarded.';
+  }catch(error){
+    // A lost response might follow a successful write. Do not present either
+    // checkbox value as confirmed until the saved state has been read again.
+    settingsMessage.textContent='Could not confirm the alert setting was saved. Refresh to check its current state.';
+  }
+};
+document.querySelector('#refresh-settings').onclick=refreshSettings;
+const airplayName=document.querySelector('#airplay-name'),saveAirplayName=document.querySelector('#save-airplay-name'),airplayNameMessage=document.querySelector('#airplay-name-message');
+async function refreshAirplayName(){
+  airplayName.disabled=saveAirplayName.disabled=true;
+  try{
+    const response=await fetch('/api/airplay',{cache:'no-store'});
+    if(!response.ok)throw new Error('Request failed');
+    airplayName.value=(await response.json()).airplay_name;
+    airplayName.disabled=saveAirplayName.disabled=false;
+    airplayNameMessage.textContent='';
+  }catch(error){airplayNameMessage.textContent='AirPlay name unavailable. Refresh to retry; this host must have name control configured.'}
+}
+document.querySelector('#airplay-name-form').onsubmit=async event=>{
+  event.preventDefault();
+  airplayName.disabled=saveAirplayName.disabled=true;
+  airplayNameMessage.textContent='Applying name…';
+  try{
+    const response=await fetch('/api/airplay',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({airplay_name:airplayName.value})});
+    if(!response.ok){
+      airplayNameMessage.textContent=await response.text();
+      if(response.status===400)airplayName.disabled=saveAirplayName.disabled=false;
+      return;
+    }
+    airplayName.value=(await response.json()).airplay_name;
+    airplayName.disabled=saveAirplayName.disabled=false;
+    airplayNameMessage.textContent='Name saved. Select the speaker again in the iPhone AirPlay picker.';
+  }catch(error){airplayNameMessage.textContent='Could not confirm the name change. Refresh to check its state.'}
+};
+document.querySelector('#refresh-airplay-name').onclick=refreshAirplayName;
 function defaultPayload(clip){return {project:'defrost',clip,source:'website_manual',priority:1,volume:100,gain_db:3,timestamp:new Date().toISOString()}}
 async function queuePayload(payload,status=message){status.textContent='Queueing…';try{const r=await fetch('/api/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});status.textContent=r.ok?`Queued ${typeof payload==='string'?payload:payload.clip}.`:await r.text();return r.ok}catch(error){status.textContent='Could not reach the audio manager.';return false}}
 async function refresh(){const r=await fetch('/api/files');const names=await r.json();files.replaceChildren(...names.map(name=>{const li=document.createElement('li'),label=document.createElement('span'),preview=document.createElement('button'),queue=document.createElement('button'),remove=document.createElement('button');label.textContent=name;preview.type=queue.type=remove.type='button';preview.textContent='Preview';preview.onclick=()=>{let player=li.querySelector('audio');if(!player){player=document.createElement('audio');player.controls=true;player.preload='none';player.src='/api/files/'+encodeURIComponent(name);li.append(player)}player.play().catch(()=>{})};queue.textContent='Queue';queue.onclick=()=>queuePayload(defaultPayload(name));remove.textContent='Delete';remove.onclick=async()=>{if(!confirm(`Delete ${name}?`))return;const r=await fetch('/api/files/'+encodeURIComponent(name),{method:'DELETE'});message.textContent=r.ok?'Deleted.':await r.text();if(r.ok)refresh()};li.append(label,preview,queue,remove);return li}))}
@@ -150,6 +214,7 @@ function selectTab(selected){
   if(selected==='activity')refreshActivity();
   if(selected==='payloads')refreshPayloads();
   if(selected==='soundboard')refreshSoundboard();
+  if(selected==='settings'){refreshSettings();refreshAirplayName()}
 }
 document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{if(location.hash==='#'+button.dataset.tab)selectTab(button.dataset.tab);else location.hash=button.dataset.tab});
 window.addEventListener('hashchange',()=>selectTab(location.hash.slice(1)));
@@ -261,11 +326,24 @@ class AudioManagerHandler(BaseHTTPRequestHandler):
     def activity_log_path(self) -> Path:
         return self.server.activity_log_path  # type: ignore[attr-defined]
 
+    @property
+    def alerts_settings_path(self) -> Path:
+        return self.server.alerts_settings_path  # type: ignore[attr-defined]
+
+    @property
+    def airplay_name_path(self) -> Path:
+        path = getattr(self.server, "airplay_name_path", None)
+        if path is None:
+            raise AirPlaySettingsError("AirPlay name control is not configured.")
+        return path
+
     def send_text(self, status: HTTPStatus, text: str, content_type: str = "text/plain; charset=utf-8") -> None:
         encoded = text.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(encoded)))
+        if urlparse(self.path).path in ("/api/settings", "/api/airplay"):
+            self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(encoded)
 
@@ -280,6 +358,20 @@ class AudioManagerHandler(BaseHTTPRequestHandler):
             self.send_text(HTTPStatus.OK, json.dumps(audio_files(self.audio_directory)), "application/json")
         elif path == "/api/activity":
             self.send_text(HTTPStatus.OK, json.dumps(activity_events(self.activity_log_path)), "application/json")
+        elif path == "/api/airplay":
+            try:
+                name = read_name(self.airplay_name_path)
+            except AirPlaySettingsError:
+                self.send_text(HTTPStatus.SERVICE_UNAVAILABLE, "AirPlay name control is unavailable.")
+                return
+            self.send_text(HTTPStatus.OK, json.dumps({"airplay_name": name}), "application/json")
+        elif path == "/api/settings":
+            try:
+                state = load_alert_settings(self.alerts_settings_path)
+            except SettingsError:
+                self.send_text(HTTPStatus.SERVICE_UNAVAILABLE, "Could not read the alert setting.")
+                return
+            self.send_text(HTTPStatus.OK, json.dumps(state), "application/json")
         elif path == "/api/payloads":
             # Newest-first ordering makes a freshly received or replayed payload
             # visible without requiring users to scan to the bottom of the page.
@@ -309,6 +401,52 @@ class AudioManagerHandler(BaseHTTPRequestHandler):
                 shutil.copyfileobj(audio_file, self.wfile)
         except (FileNotFoundError, OSError):
             self.send_error(HTTPStatus.NOT_FOUND)
+
+    def do_PUT(self) -> None:
+        """Expose the two specific preferences, never arbitrary config or commands."""
+        path = urlparse(self.path).path
+        if path not in ("/api/settings", "/api/airplay"):
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        if self.headers.get_content_type() != "application/json":
+            self.send_text(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Use application/json for settings.")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            self.send_text(HTTPStatus.BAD_REQUEST, "A valid Content-Length header is required.")
+            return
+        if length < 1 or length > 1024:
+            self.send_text(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Settings must be between 1 byte and 1 KiB.")
+            return
+        try:
+            value = json.loads(self.rfile.read(length))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_text(HTTPStatus.BAD_REQUEST, "Enter valid JSON settings.")
+            return
+        if path == "/api/airplay":
+            if not isinstance(value, dict) or set(value) != {"airplay_name"}:
+                self.send_text(HTTPStatus.BAD_REQUEST, "Provide only the airplay_name setting.")
+                return
+            try:
+                name = save_name(self.airplay_name_path, value["airplay_name"])
+            except ValueError as exc:
+                self.send_text(HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            except AirPlaySettingsError:
+                self.send_text(HTTPStatus.SERVICE_UNAVAILABLE, "Could not apply the AirPlay name. Refresh to check its state.")
+                return
+            self.send_text(HTTPStatus.OK, json.dumps({"airplay_name": name}), "application/json")
+            return
+        if not isinstance(value, dict) or set(value) != {"alerts_enabled"} or type(value["alerts_enabled"]) is not bool:
+            self.send_text(HTTPStatus.BAD_REQUEST, "Provide only the Boolean alerts_enabled setting.")
+            return
+        try:
+            state = save_alert_settings(self.alerts_settings_path, value["alerts_enabled"])
+        except SettingsError:
+            self.send_text(HTTPStatus.SERVICE_UNAVAILABLE, "Could not save the alert setting.")
+            return
+        self.send_text(HTTPStatus.OK, json.dumps(state), "application/json")
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
@@ -492,8 +630,8 @@ def install_service(args: argparse.Namespace) -> None:
     unit = service_unit(script, working_directory, user, str(Path(sys.executable).absolute()), args.host, args.port)
 
     # Write the unit through sudo rather than creating a local temporary file.
-    # Normal web-server operation therefore never writes anything but audio
-    # files in its fixed working directory.
+    # Normal web-server operation never writes service definitions or invokes
+    # sudo; only this explicit installation command needs elevated privileges.
     subprocess.run(
         ["sudo", "tee", f"/etc/systemd/system/{SERVICE_NAME}"],
         input=unit,
@@ -520,6 +658,19 @@ def run_server(args: argparse.Namespace) -> None:
     server.activity_log_path = Path(activity_setting)  # type: ignore[attr-defined]
     history_setting = config.get("payload_history_path", str(Path(__file__).resolve().parent / PAYLOAD_HISTORY_NAME))
     server.payload_history_path = Path(history_setting)  # type: ignore[attr-defined]
+    settings_path = config.get("alerts_settings_path", str(Path(__file__).resolve().parent / "alerts_settings.json"))
+    settings_path = Path(settings_path).expanduser()
+    if not settings_path.is_absolute():
+        settings_path = Path(__file__).resolve().parent / settings_path
+    server.alerts_settings_path = settings_path  # type: ignore[attr-defined]
+    # Only deployments whose receiver includes this dedicated name fragment
+    # opt into name control. Legacy alert-only hosts keep working unchanged.
+    name_path = config.get("airplay_name_path")
+    if name_path:
+        name_path = Path(name_path).expanduser()
+        if not name_path.is_absolute():
+            name_path = Path(__file__).resolve().parent / name_path
+    server.airplay_name_path = name_path or None  # type: ignore[attr-defined]
     # Use the same startup setting for display and publishing so the page cannot
     # advertise a changed config value before the manager has been restarted.
     server.mqtt_topic = str(config.get("mqtt_topic", "home/ambient-audio"))  # type: ignore[attr-defined]

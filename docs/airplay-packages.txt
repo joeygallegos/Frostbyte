@@ -1,0 +1,6 @@
+# Installed additions on FrostByte02, Debian 13 ARM64, November 14, 2026.
+# Pulse utilities must match the existing Raspberry Pi libpulse0 version.
+shairport-sync=4.3.7-1
+pulseaudio-utils=17.0+dfsg1-2+rpt1
+libpulsedsp=17.0+dfsg1-2+rpt1
+libconfig11=1.7.3-2

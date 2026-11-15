@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080">
+<rect width="1600" height="1080" fill="white"/>
+<defs>
+<marker id="a15803d" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L7,3 L0,6 Z" fill="#15803d"/></marker>
+<marker id="aa16207" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L7,3 L0,6 Z" fill="#a16207"/></marker>
+<marker id="ac2410c" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L7,3 L0,6 Z" fill="#c2410c"/></marker>
+<marker id="a2563eb" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L7,3 L0,6 Z" fill="#2563eb"/></marker>
+<marker id="a9333ea" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto-start-reverse"><path d="M0,0 L7,3 L0,6 Z" fill="#9333ea"/></marker>
+</defs><g font-family="Segoe UI,Arial,sans-serif">
+<rect x="350" y="130" width="830" height="800" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="375" y="160" font-size="18" font-weight="700" fill="#334155">ENC1 · WEATHERPROOF ELECTRONICS BOX</text>
+<rect x="40" y="200" width="250" height="115" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="165.0" y="240.5" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">PS1 · 12 V DC adapter</text>
+<text x="165.0" y="264.5" font-size="16.0" text-anchor="middle" fill="#334155">Regulated · at least 2 A</text>
+<text x="165.0" y="288.5" font-size="16.0" text-anchor="middle" fill="#334155">Adapter stays indoors / dry</text>
+<rect x="400" y="230" width="250" height="100" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="525.0" y="263.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">J1 + F1 · power entry</text>
+<text x="525.0" y="287.0" font-size="16.0" text-anchor="middle" fill="#334155">Barrel joint inside box</text>
+<text x="525.0" y="311.0" font-size="16.0" text-anchor="middle" fill="#334155">Cable gland + 2 A fuse</text>
+<rect x="790" y="230" width="270" height="100" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="925.0" y="263.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">U5 · 12 V → 5 V UBEC</text>
+<text x="925.0" y="287.0" font-size="16.0" text-anchor="middle" fill="#334155">Adafruit 1385 · 5 V / 3 A</text>
+<text x="925.0" y="311.0" font-size="16.0" text-anchor="middle" fill="#334155">5 V bus to ESP32 + one amp</text>
+<rect x="790" y="415" width="290" height="175" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="935.0" y="461.5" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">U1 · ESP32-S3-Zero-M</text>
+<text x="935.0" y="485.5" font-size="16.0" text-anchor="middle" fill="#334155">4 MB flash / 2 MB PSRAM</text>
+<text x="935.0" y="509.5" font-size="16.0" text-anchor="middle" fill="#334155">C firmware: motion + random MP3</text>
+<text x="935.0" y="533.5" font-size="16.0" text-anchor="middle" fill="#334155">MP3 decode → PCM / I2S</text>
+<text x="935.0" y="557.5" font-size="16.0" text-anchor="middle" fill="#334155">HTTP upload server + settings</text>
+<rect x="400" y="440" width="260" height="120" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="530.0" y="471.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">U2 + SD1 · microSD</text>
+<text x="530.0" y="495.0" font-size="13.9" text-anchor="middle" fill="#334155">Adafruit 4682 · 3.3 V only</text>
+<text x="530.0" y="519.0" font-size="13.9" text-anchor="middle" fill="#334155">16 / 32 GB FAT32</text>
+<text x="530.0" y="543.0" font-size="13.9" text-anchor="middle" fill="#334155">Completed MP3s + upload temp files</text>
+<rect x="790" y="710" width="290" height="110" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="935.0" y="736.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">U3 · one MAX98357A</text>
+<text x="935.0" y="760.0" font-size="16.0" text-anchor="middle" fill="#334155">Adafruit 3006 · powered at 5 V</text>
+<text x="935.0" y="784.0" font-size="16.0" text-anchor="middle" fill="#334155">I2S PCM → mono speaker drive</text>
+<text x="935.0" y="808.0" font-size="16.0" text-anchor="middle" fill="#334155">Up to 1.8 W at 8 Ω / 10% THD</text>
+<rect x="1250" y="680" width="290" height="150" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="1395.0" y="702.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">SP1 · wired rock speaker</text>
+<text x="1395.0" y="726.0" font-size="16.0" text-anchor="middle" fill="#334155">Theater Solutions R4S · 8 Ω</text>
+<text x="1395.0" y="750.0" font-size="16.0" text-anchor="middle" fill="#334155">Use ONE rock from 2R4S pair</text>
+<text x="1395.0" y="774.0" font-size="16.0" text-anchor="middle" fill="#334155">Weather-resistant sealed cabinet</text>
+<text x="1395.0" y="798.0" font-size="16.0" text-anchor="middle" fill="#334155">Upright, above puddles / runoff</text>
+<text x="1395.0" y="822.0" font-size="16.0" text-anchor="middle" fill="#334155">No separate power or Bluetooth</text>
+<rect x="1230" y="360" width="320" height="220" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="1390.0" y="389.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">AUDITION BEFORE DEPLOYMENT</text>
+<text x="1390.0" y="414.0" font-size="15.2" text-anchor="middle" fill="#334155">Low-power baseline for nearby clips.</text>
+<text x="1390.0" y="439.0" font-size="15.2" text-anchor="middle" fill="#334155">Manufacturer recommends 10–125 W;</text>
+<text x="1390.0" y="464.0" font-size="15.2" text-anchor="middle" fill="#334155">this amp is below that range.</text>
+<text x="1390.0" y="489.0" font-size="15.2" text-anchor="middle" fill="#334155">Test actual clean volume at 10 ft.</text>
+<text x="1390.0" y="514.0" font-size="15.2" text-anchor="middle" fill="#334155">If insufficient: line DAC + larger amp</text>
+<text x="1390.0" y="539.0" font-size="15.2" text-anchor="middle" fill="#334155">need separate selection / power review.</text>
+<text x="1390.0" y="564.0" font-size="15.2" text-anchor="middle" fill="#334155">Second supplied rock stays a spare.</text>
+<rect x="40" y="420" width="250" height="130" rx="14" fill="#faf5ff" stroke="#9333ea" stroke-width="2"/>
+<text x="165.0" y="456.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">Phone / laptop browser</text>
+<text x="165.0" y="480.0" font-size="16.0" text-anchor="middle" fill="#334155">Join Frostbyte Wi-Fi</text>
+<text x="165.0" y="504.0" font-size="16.0" text-anchor="middle" fill="#334155">Open local upload page</text>
+<text x="165.0" y="528.0" font-size="16.0" text-anchor="middle" fill="#334155">No router or internet needed</text>
+<rect x="40" y="680" width="250" height="140" rx="14" fill="#fefce8" stroke="#a16207" stroke-width="2"/>
+<text x="165.0" y="709.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">PIR1 · outdoor wired PIR</text>
+<text x="165.0" y="733.0" font-size="14.6" text-anchor="middle" fill="#334155">Optex LX-402 example</text>
+<text x="165.0" y="757.0" font-size="14.6" text-anchor="middle" fill="#334155">12 V supply · isolated contacts</text>
+<text x="165.0" y="781.0" font-size="14.6" text-anchor="middle" fill="#334155">IP54 outdoor, NOT IP65</text>
+<text x="165.0" y="805.0" font-size="14.6" text-anchor="middle" fill="#334155">Aim at path, away from foliage</text>
+<rect x="400" y="680" width="290" height="120" rx="14" fill="#fefce8" stroke="#a16207" stroke-width="2"/>
+<text x="545.0" y="711.0" font-size="17.0" font-weight="700" text-anchor="middle" fill="#172033">3.3 V dry-contact input</text>
+<text x="545.0" y="735.0" font-size="16.0" text-anchor="middle" fill="#334155">COM → GND; N.O. → input filter</text>
+<text x="545.0" y="759.0" font-size="16.0" text-anchor="middle" fill="#334155">10 kΩ pull-up + 1 kΩ + 100 nF</text>
+<text x="545.0" y="783.0" font-size="16.0" text-anchor="middle" fill="#334155">GPIO7 · motion pulls input low</text>
+<polyline points="290,255 400,255" fill="none" stroke="#c2410c" stroke-width="2.5" marker-end="url(#ac2410c)"/>
+<polyline points="650,270 790,270" fill="none" stroke="#c2410c" stroke-width="2.5" marker-end="url(#ac2410c)"/>
+<polyline points="650,295 720,295 720,850 315,850 315,750 290,750" fill="none" stroke="#c2410c" stroke-width="2.5" marker-end="url(#ac2410c)"/>
+<polyline points="935,330 935,415" fill="none" stroke="#c2410c" stroke-width="2.5" marker-end="url(#ac2410c)"/>
+<polyline points="1060,270 1130,270 1130,745 1080,745" fill="none" stroke="#c2410c" stroke-width="2.5" marker-end="url(#ac2410c)"/>
+<polyline points="790,500 660,500" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#a2563eb)" marker-start="url(#a2563eb)"/>
+<polyline points="790,535 755,535 755,610 530,610 530,560" fill="none" stroke="#c2410c" stroke-width="2.5" marker-end="url(#ac2410c)"/>
+<polyline points="935,590 935,710" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#a2563eb)"/>
+<polyline points="290,485 330,485 330,370 860,370 860,415" fill="none" stroke="#9333ea" stroke-width="2.5" marker-end="url(#a9333ea)" stroke-dasharray="7 5"/>
+<polyline points="290,715 400,715" fill="none" stroke="#a16207" stroke-width="2.5" marker-end="url(#aa16207)"/>
+<polyline points="690,735 770,735 770,580 790,580" fill="none" stroke="#a16207" stroke-width="2.5" marker-end="url(#aa16207)"/>
+<polyline points="1080,790 1210,790 1210,750 1250,750" fill="none" stroke="#15803d" stroke-width="2.5" marker-end="url(#a15803d)"/>
+<text x="40" y="58" font-size="34" font-weight="700" fill="#172033">Frostbyte / outdoor rock-speaker box</text>
+<text x="40" y="101" font-size="19" font-weight="400" fill="#475569">Random MP3 on motion · local Wi-Fi uploads · one wired rock · separate dry electronics · DC powered</text>
+<text x="380" y="187" font-size="16" font-weight="400" fill="#475569">Electronics only. Three sealed cable entries + pressure vent. No speaker cutouts.</text>
+<text x="1230" y="186" font-size="17" font-weight="400" fill="#475569">BEHAVIOR</text>
+<text x="1230" y="213" font-size="17" font-weight="400" fill="#475569">Random clip on motion</text>
+<text x="1230" y="240" font-size="17" font-weight="400" fill="#475569">Cooldown → re-arm</text>
+<text x="1230" y="267" font-size="17" font-weight="400" fill="#475569">Uploads pause motion playback</text>
+<text x="1230" y="294" font-size="17" font-weight="400" fill="#475569">Automatic start after power returns</text>
+<text x="292" y="237" font-size="15" font-weight="400" fill="#c2410c">12 V DC</text>
+<text x="690" y="254" font-size="15" font-weight="400" fill="#c2410c">12 V</text>
+<text x="380" y="839" font-size="15" font-weight="400" fill="#c2410c">12 V to PIR (always on)</text>
+<text x="950" y="377" font-size="15" font-weight="400" fill="#c2410c">5 V</text>
+<text x="1000" y="654" font-size="15" font-weight="400" fill="#c2410c">5 V branch</text>
+<text x="665" y="474" font-size="15" font-weight="400" fill="#2563eb">SPI · 3.3 V logic</text>
+<text x="395" y="624" font-size="15" font-weight="400" fill="#c2410c">3.3 V from onboard regulator</text>
+<text x="950" y="689" font-size="15" font-weight="400" fill="#2563eb">I2S PCM</text>
+<text x="420" y="354" font-size="15" font-weight="400" fill="#9333ea">2.4 GHz Wi-Fi · HTTP uploads</text>
+<text x="295" y="697" font-size="15" font-weight="400" fill="#a16207">N.O. + COM</text>
+<text x="775" y="654" font-size="15" font-weight="400" fill="#a16207">GPIO7</text>
+<text x="1195" y="869" font-size="15" font-weight="400" fill="#15803d">Two speaker wires + / −</text>
+<text x="1185" y="629" font-size="15" font-weight="400" fill="#475569">G3: sealed speaker-cable gland</text>
+<text x="1185" y="654" font-size="15" font-weight="400" fill="#475569">J2: weatherproof splices at rock leads</text>
+<text x="380" y="904" font-size="16" font-weight="700" fill="#172033">Common DC ground. Neither speaker output connects to GND. No rock cabinet drilling.</text>
+<text x="40" y="981" font-size="17" font-weight="400" fill="#475569">POWER = orange    DATA = blue    Wi-Fi = purple    MOTION = amber    SPEAKER DRIVE = green</text>
+<text x="40" y="1008" font-size="17" font-weight="400" fill="#475569">Planning diagram · physical validation pending · waterproof IP65 PIR alternative is conditional (page 2)</text>
+</g></svg>

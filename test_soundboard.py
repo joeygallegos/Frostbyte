@@ -28,11 +28,11 @@ class Element{
 }
 const elements=new Map();
 const get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id)};
-const tabs=['files','soundboard','activity','payloads'].map(name=>{const e=new Element();e.dataset.tab=name;return e});
+const tabs=['files','soundboard','activity','payloads','settings'].map(name=>{const e=new Element();e.dataset.tab=name;return e});
 const panels=tabs.map(tab=>{const e=new Element();e.id=tab.dataset.tab+'-panel';return e});
-const requests=[];let names=['bell & chime.wav','<test>.mp3'],listFails=false,publishFails=false;
+const requests=[];let names=['bell & chime.wav','<test>.mp3'],listFails=false,publishFails=false,settingsFail=false,alertsEnabled=true,airplayName='FrostByte02',airplayFail=false;
 const context=vm.createContext({document:{querySelector:get,querySelectorAll:selector=>selector==='[data-tab]'?tabs:panels,createElement:()=>new Element()},location:{hash:'#soundboard'},window:{addEventListener(){}},setTimeout,Date,console,
-  fetch:async(url,options)=>{requests.push({url,options});return {ok:url==='/api/queue'?!publishFails:!listFails,json:async()=>names,text:async()=>'Broker unavailable'}}});
+  fetch:async(url,options)=>{requests.push({url,options});if(url==='/api/airplay'){if(options?.method==='PUT'&&!airplayFail)airplayName=JSON.parse(options.body).airplay_name;return {ok:!airplayFail,status:airplayFail?503:200,json:async()=>({airplay_name:airplayName}),text:async()=>'Could not apply name'}}if(url==='/api/settings'){if(options?.method==='PUT'&&!settingsFail)alertsEnabled=JSON.parse(options.body).alerts_enabled;return {ok:!settingsFail,json:async()=>({alerts_enabled:alertsEnabled})}}return {ok:url==='/api/queue'?!publishFails:!listFails,json:async()=>names,text:async()=>'Broker unavailable'}}});
 get('#soundboard-output').value='local';
 vm.runInContext(page.split('<script>')[1].split('</script>')[0],context);
 const run=code=>vm.runInContext(code,context),flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -66,6 +66,28 @@ const run=code=>vm.runInContext(code,context),flush=()=>new Promise(resolve=>set
   names=[];await run('refreshSoundboard()');assert.match(status.textContent,/No sounds yet/);
   listFails=true;await run('refreshSoundboard()');assert.match(status.textContent,/Could not load sounds/);
   run('selectTab("unknown")');assert.equal(tabs[0]['aria-selected'],true);
+  // Settings operates independently of the browser audio player and reports
+  // unconfirmed writes instead of presenting a failed save as authoritative.
+  run('selectTab("settings")');await flush();
+  const toggle=get('#alerts-enabled'),settingStatus=get('#settings-message');
+  assert.equal(toggle.checked,true);assert.equal(toggle.disabled,false);
+  toggle.checked=false;await toggle.onchange();
+  assert.equal(alertsEnabled,false);assert.equal(toggle.disabled,false);
+  assert.match(settingStatus.textContent,/disabled/);
+  assert.equal(player.src,undefined);
+  settingsFail=true;toggle.checked=true;await toggle.onchange();
+  assert.match(settingStatus.textContent,/Could not confirm/);assert.equal(toggle.disabled,true);
+  await run('refreshSettings()');assert.match(settingStatus.textContent,/Could not read/);
+  settingsFail=false;await run('refreshSettings()');
+  assert.equal(toggle.checked,false);assert.equal(toggle.disabled,false);
+  const speakerName=get('#airplay-name'),saveName=get('#save-airplay-name'),nameStatus=get('#airplay-name-message');
+  assert.equal(speakerName.value,'FrostByte02');
+  speakerName.value='Backyard speakers';await get('#airplay-name-form').onsubmit({preventDefault(){}});
+  assert.equal(airplayName,'Backyard speakers');assert.equal(saveName.disabled,false);
+  assert.match(nameStatus.textContent,/Name saved/);assert.equal(alertsEnabled,false);
+  airplayFail=true;speakerName.value='Front yard';await get('#airplay-name-form').onsubmit({preventDefault(){}});
+  assert.match(nameStatus.textContent,/Could not apply/);assert.equal(saveName.disabled,true);
+  airplayFail=false;await run('refreshAirplayName()');assert.equal(speakerName.value,'Backyard speakers');assert.equal(saveName.disabled,false);
 })().catch(error=>{console.error(error);process.exitCode=1});
 """
         result = subprocess.run(
