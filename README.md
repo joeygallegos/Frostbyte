@@ -237,14 +237,20 @@ warning and plays the clip without gain.
 
 ## AirPlay and the alerts toggle
 
-Open **Settings** in the website and turn **Alerts enabled** off before playing
-music. Turn it back on when finished. The saved choice survives restarts and
+With Shairport Sync's Frostbyte lifecycle hooks installed, an AirPlay session
+stops any active speaker alert and dismisses pending and incoming alerts.
+After the session ends, only new alerts can play. An iPhone that keeps its
+AirPlay session open while paused may keep alerts suppressed until it disconnects.
+**Settings → Alerts enabled** can also silence alerts independently.
+The saved choice survives restarts and
 reboots. Turning alerts off lets the current clip finish and discards pending
 requests; new MQTT requests are recorded as skipped. Reenabling never replays
 discarded requests. Browser previews and **This device** playback still work.
 
-AirPlay stays available independently of this setting. There is no ducking or
-automatic music detection; if alerts are left enabled, music and alerts may mix.
+AirPlay stays available independently of the manual switch.
+If a session gets stuck, choose **Settings → Restart AirPlay**. This disconnects
+playback and verifies that the receiver service is active before reporting success.
+Select the speaker again in the iPhone AirPlay picker to resume.
 Use the iPhone's AirPlay output picker, not Spotify Connect. The phone remains
 the source; no Spotify credentials or API integration are needed.
 

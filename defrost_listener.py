@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -16,6 +17,7 @@ import paho.mqtt.client as mqtt
 
 from payload_history import record_payload
 from alert_settings import SettingsError, load_alert_settings
+from airplay_activity import STATE_PATH, alert_command_lock, read_activity
 
 # === Load config.json ===
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
@@ -202,7 +204,51 @@ def wav_player_command(path: Path, volume: float) -> list[str]:
     return ["aplay", "-q", "-D", ALSA_DEVICE, str(path)]
 
 
-def play_clip_with_gain(path: Path, gain_db: float, volume: float = DEFAULT_VOLUME) -> bool:
+class AirPlayStarted(Exception):
+    """An alert became ineligible while being prepared or played."""
+
+
+def music_token():
+    try:
+        playing, token = read_activity(STATE_PATH)
+    except (OSError, ValueError):
+        logging.error("AirPlay activity unavailable; skipping alert")
+        return None
+    return None if playing else token
+
+
+def run_alert_command(command, token):
+    if token is None or STATE_PATH is None:
+        return subprocess.run(command, capture_output=True, text=True)
+    # Legacy hosts may run a system service without a user runtime directory.
+    guard = alert_command_lock(STATE_PATH) if STATE_PATH.parent.is_dir() else nullcontext()
+    with guard:
+        return run_interruptible_alert_command(command, token)
+
+
+def run_interruptible_alert_command(command, token):
+    if token != music_token():
+        raise AirPlayStarted
+    # communicate drains both pipes while waiting, including on player errors.
+    # Poll the session token so even a short session can interrupt this alert.
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as child:
+        while True:
+            try:
+                stdout, stderr = child.communicate(timeout=0.05)
+                return subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
+            except subprocess.TimeoutExpired:
+                if token == music_token():
+                    continue
+                child.terminate()
+                try:
+                    child.communicate(timeout=0.25)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.communicate()
+                raise AirPlayStarted
+
+
+def play_clip_with_gain(path: Path, gain_db: float, volume: float = DEFAULT_VOLUME, token=None) -> bool:
     """Render gained PCM with FFmpeg, then play through the configured backend."""
     audio_filter = f"volume={gain_db:g}dB,alimiter=limit=0.95"
     temporary_path: Optional[Path] = None
@@ -232,7 +278,7 @@ def play_clip_with_gain(path: Path, gain_db: float, volume: float = DEFAULT_VOLU
         ]
         logging.debug("Running: %s", " ".join(decoder_cmd))
         try:
-            decoder = subprocess.run(decoder_cmd, capture_output=True, text=True)
+            decoder = run_alert_command(decoder_cmd, token)
         except FileNotFoundError:
             logging.warning(
                 "FFmpeg is not installed; playing %s without the requested gain",
@@ -245,7 +291,7 @@ def play_clip_with_gain(path: Path, gain_db: float, volume: float = DEFAULT_VOLU
 
         player_cmd = wav_player_command(temporary_path, volume)
         logging.debug("Running: %s", " ".join(player_cmd))
-        player = subprocess.run(player_cmd, capture_output=True, text=True)
+        player = run_alert_command(player_cmd, token)
         if player.returncode != 0:
             raise RuntimeError(f"Audio player exited with status {player.returncode}: {player.stderr.strip()}")
         return True
@@ -257,15 +303,17 @@ def play_clip_with_gain(path: Path, gain_db: float, volume: float = DEFAULT_VOLU
                 logging.warning("Could not remove temporary gained audio: %s", exc)
 
 
-def play_clip(path: Path, gain_db: float = 0, volume: float = DEFAULT_VOLUME):
+def play_clip(path: Path, gain_db: float = 0, volume: float = DEFAULT_VOLUME, *, token=None):
     device = (PULSE_SINK or "default PulseAudio sink") if AUDIO_BACKEND == "pulse" else ALSA_DEVICE
     logging.info("Playing clip: %s on device: %s", path.name, device)
 
     if gain_db:
         logging.info("Applying %.1f dB digital gain", gain_db)
         try:
-            if play_clip_with_gain(path, gain_db, volume):
+            if play_clip_with_gain(path, gain_db, volume, token):
                 return
+        except AirPlayStarted:
+            raise
         except Exception as exc:
             logging.error("Error while playing with gain: %s", exc)
             return
@@ -290,9 +338,11 @@ def play_clip(path: Path, gain_db: float = 0, volume: float = DEFAULT_VOLUME):
     logging.debug("Running: %s", " ".join(cmd))
 
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        result = run_alert_command(cmd, token)
         if result.returncode != 0:
             logging.error("Player stderr: %s", result.stderr)
+    except AirPlayStarted:
+        raise
     except Exception as exc:
         logging.error("Error while playing: %s", exc)
 
@@ -330,6 +380,16 @@ def alert_settings():
         return None
 
 
+def alert_is_eligible(item):
+    settings = alert_settings()
+    return (
+        settings is not None
+        and settings["alerts_enabled"]
+        and item["generation"] == settings["generation"]
+        and item["music_token"] == music_token()
+    )
+
+
 def playback_worker():
     logging.info("Playback worker ready.")
     while True:
@@ -338,10 +398,9 @@ def playback_worker():
             if item is None:
                 break
             clip_path = item["path"]
-            settings = alert_settings()
             # Generation invalidates all requests accepted before an off/on
             # transition, even when the worker was busy and never saw 'off'.
-            if settings is None or not settings["alerts_enabled"] or item["generation"] != settings["generation"]:
+            if not alert_is_eligible(item):
                 record_activity("skipped alert", clip_path.name)
                 continue
             meta = item.get("meta", {})
@@ -353,12 +412,13 @@ def playback_worker():
             # Volume setup and activity persistence can block. Recheck after
             # those operations so disabling during setup still cancels a clip
             # that has not yet been dispatched to the player.
-            settings = alert_settings()
-            if settings is None or not settings["alerts_enabled"] or item["generation"] != settings["generation"]:
+            if not alert_is_eligible(item):
                 record_activity("skipped alert", clip_path.name)
                 continue
-            play_clip(clip_path, gain_db, volume)
+            play_clip(clip_path, gain_db, volume, token=item["music_token"])
             record_activity("playback attempt ended", clip_path.name)
+        except AirPlayStarted:
+            record_activity("skipped alert", clip_path.name)
         except Exception:
             # One bad request or failed player must not strand subsequent FIFO
             # entries or leave Queue.join() waiting for an unfinished task.
@@ -368,6 +428,8 @@ def playback_worker():
 
 
 def handle_message(payload_raw: bytes):
+    # Capture this before writing history or validating the clip path.
+    token = music_token()
     text = payload_raw.decode("utf-8", errors="replace").strip()
     logging.info(f"Received payload: {text}")
 
@@ -406,11 +468,11 @@ def handle_message(payload_raw: bytes):
         return
 
     settings = alert_settings()
-    if settings is None or not settings["alerts_enabled"]:
+    if token is None or settings is None or not settings["alerts_enabled"]:
         record_activity("skipped alert", clip_path.name)
         return
     record_activity("triggered", clip_path.name)
-    play_queue.put({"path": clip_path, "meta": meta, "generation": settings["generation"]})
+    play_queue.put({"path": clip_path, "meta": meta, "generation": settings["generation"], "music_token": token})
 
 
 def on_connect(client, userdata, flags, reason_code, properties=None):

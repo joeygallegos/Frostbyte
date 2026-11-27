@@ -8,6 +8,7 @@ from alert_settings import save_alert_settings, SettingsError
 import unittest
 from pathlib import Path
 from unittest.mock import mock_open, patch
+from airplay_activity import read_activity, write_activity
 
 import paho.mqtt.client  # Load package metadata before the narrow Path config mocks.
 
@@ -68,8 +69,10 @@ class AlertQueueTests(unittest.TestCase):
         self.addCleanup(self.resources.close)
         directory = self.resources.enter_context(tempfile.TemporaryDirectory())
         self.settings_path = Path(directory) / "settings.json"
+        self.airplay_path = Path(directory) / "airplay.state"
         self.queue = queue.Queue()
-        for name, value in (("play_queue", self.queue), ("ALERTS_SETTINGS_PATH", self.settings_path)):
+        for name, value in (("play_queue", self.queue), ("ALERTS_SETTINGS_PATH", self.settings_path),
+                            ("STATE_PATH", self.airplay_path)):
             self.resources.enter_context(patch.object(defrost_listener, name, value))
         self.activity = self.resources.enter_context(patch.object(defrost_listener, "record_activity"))
         self.history = self.resources.enter_context(patch.object(defrost_listener, "record_payload"))
@@ -106,12 +109,55 @@ class AlertQueueTests(unittest.TestCase):
         save_alert_settings(self.settings_path, True)
         self.enqueue("new.wav")
         self.drain()
-        self.play.assert_called_once_with(Path("new.wav"), 0, 80)
+        self.play.assert_called_once_with(Path("new.wav"), 0, 80, token="")
+
+    def test_airplay_dismisses_incoming_and_invalidates_pending_even_after_stop(self):
+        self.enqueue("old.wav")
+        write_activity(self.airplay_path, True)
+        self.enqueue("during.wav")
+        write_activity(self.airplay_path, False)
+        self.enqueue("after.wav")
+        self.drain()
+        self.assertEqual([call.args[0].name for call in self.play.call_args_list], ["after.wav"])
+        self.activity.assert_any_call("skipped alert", "during.wav")
+        self.activity.assert_any_call("skipped alert", "old.wav")
+
+    def test_airplay_start_during_dispatch_records_dismissal(self):
+        self.enqueue("interrupted.wav")
+        self.play.side_effect = defrost_listener.AirPlayStarted
+        self.drain()
+        self.activity.assert_called_with("skipped alert", "interrupted.wav")
+
+    def test_airplay_stop_repairs_corrupt_state_without_replaying_queued_alerts(self):
+        write_activity(self.airplay_path, False)
+        self.enqueue("old.wav")
+        self.airplay_path.write_text("corrupt")
+        with self.assertLogs(level="ERROR"):
+            self.enqueue("during.wav")
+        write_activity(self.airplay_path, False)
+        self.assertFalse(read_activity(self.airplay_path)[0])
+        self.enqueue("new.wav")
+        self.drain()
+        self.assertEqual([call.args[0].name for call in self.play.call_args_list], ["new.wav"])
+
+    def test_running_player_is_terminated_when_airplay_starts(self):
+        import sys
+        from unittest.mock import MagicMock
+
+        child = MagicMock()
+        child.__enter__.return_value = child
+        child.communicate.side_effect = [subprocess.TimeoutExpired("player", 0.05), ("", "")]
+        with patch.object(defrost_listener, "music_token", side_effect=["idle", None]), patch.object(
+            defrost_listener.subprocess, "Popen", return_value=child
+        ):
+            with self.assertRaises(defrost_listener.AirPlayStarted):
+                defrost_listener.run_interruptible_alert_command([sys.executable], "idle")
+        child.terminate.assert_called_once()
 
     def test_off_while_clip_plays_finishes_current_and_discards_pending(self):
         started, finish = threading.Event(), threading.Event()
         completed = []
-        def player(path, gain, volume):
+        def player(path, gain, volume, *, token):
             started.set()
             if not finish.wait(3):
                 raise RuntimeError("test playback did not finish")

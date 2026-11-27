@@ -61,7 +61,10 @@ class AirPlayNameTests(unittest.TestCase):
         from airplay_settings import restart_airplay
         with patch("airplay_settings.os.getuid", return_value=1000, create=True), patch("airplay_settings.subprocess.run") as run:
             restart_airplay()
-        self.assertEqual(run.call_args.args[0], ["systemctl", "--user", "restart", "shairport-sync.service"])
+        self.assertEqual([call.args[0] for call in run.call_args_list], [
+            ["systemctl", "--user", "restart", "shairport-sync.service"],
+            ["systemctl", "--user", "is-active", "--quiet", "shairport-sync.service"],
+        ])
         self.assertEqual(run.call_args.kwargs["timeout"], 15)
         self.assertEqual(run.call_args.kwargs["env"]["XDG_RUNTIME_DIR"], "/run/user/1000")
         self.assertNotIn("shell", run.call_args.kwargs)

@@ -129,6 +129,32 @@ The pre-fix unit snapshot is in `/home/joey/defrost-web-python-backup-20261114`.
 
 ## Acceptance and rollback
 
+### Automatic alert dismissal
+
+In the receiver's user configuration, add the following top-level group.
+Use the installed application path and run the listener and receiver as the
+same user.
+
+```conf
+sessioncontrol = {
+    run_this_before_play_begins = "/usr/bin/python3 /opt/joey/defrost/airplay_activity.py start";
+    run_this_after_play_ends = "/usr/bin/python3 /opt/joey/defrost/airplay_activity.py stop";
+    wait_for_completion = "yes";
+};
+```
+
+Under `[Service]` in the Shairport user unit, add both lines so a restart or
+unexpected receiver exit clears the active state.
+
+```ini
+ExecStartPre=/usr/bin/python3 /opt/joey/defrost/airplay_activity.py stop
+ExecStopPost=/usr/bin/python3 /opt/joey/defrost/airplay_activity.py stop
+```
+
+Reload the user unit and restart the receiver and listener. While playing music
+with the manual alerts switch enabled, send a known alert. Confirm it is
+recorded as skipped and never plays. Disconnect AirPlay and send a fresh alert.
+
 ### Website name control
 
 The deployed receiver's `general` section now includes a dedicated file:

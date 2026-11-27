@@ -1,6 +1,7 @@
 import http.client
 import json
 import os
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -87,6 +88,30 @@ class AudioManagerTests(unittest.TestCase):
         self.assertEqual(json.loads(self.request("GET", "/api/airplay")[1])["airplay_name"], "FrostByte02")
         self.server.airplay_name_path = None
         self.assertEqual(self.request("GET", "/api/airplay")[0], 503)
+
+    def test_airplay_restart_reports_success_only_after_service_check(self):
+        path = "/api/airplay/restart"
+        headers = {"Content-Type": "application/json"}
+        with patch("airplay_settings.os.getuid", return_value=1000, create=True), patch(
+            "airplay_settings.subprocess.run"
+        ) as run:
+            self.assertEqual(self.request("GET", path)[0], 404)
+            self.assertEqual(self.request("POST", path)[0], 415)
+            self.assertEqual(self.request("POST", path, "{}", headers)[0], 400)
+            run.assert_not_called()
+            status, body = self.request("POST", path, headers=headers)
+            self.assertEqual(status, 200)
+            self.assertIn("is running", body)
+            self.assertEqual(run.call_count, 2)
+
+            run.side_effect = [None, subprocess.CalledProcessError(3, "systemctl", stderr="private details")]
+            status, body = self.request("POST", path, headers=headers)
+            self.assertEqual(status, 503)
+            self.assertNotIn("private details", body)
+            run.reset_mock()
+            self.server.airplay_name_path = None
+            self.assertEqual(self.request("POST", path, headers=headers)[0], 503)
+            run.assert_not_called()
 
     def test_settings_api_rejects_arbitrary_config_and_invalid_types(self):
         for value in ({"alerts_enabled": 0}, {"alerts_enabled": "false"}, {}, [],

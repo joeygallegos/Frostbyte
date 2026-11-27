@@ -1,4 +1,4 @@
-"""Manage only the name fragment included by the user's Shairport receiver."""
+"""Manage the user's Shairport receiver and its dedicated name fragment."""
 
 import json
 import os
@@ -64,17 +64,28 @@ def _write_name(path: Path, name: str) -> None:
 
 def restart_airplay() -> None:
     if not hasattr(os, "getuid"):
-        raise AirPlaySettingsError("AirPlay name control requires a Linux user service.")
+        raise AirPlaySettingsError("AirPlay control requires a Linux user service.")
     environment = os.environ.copy()
     runtime = f"/run/user/{os.getuid()}"
     environment["XDG_RUNTIME_DIR"] = runtime
     environment["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={runtime}/bus"
     # Fixed argv and the same UID's user manager: no sudo or shell commands are
     # exposed to web requests, and Defrost's service is never restarted here.
-    subprocess.run(
-        ["systemctl", "--user", "restart", "shairport-sync.service"],
-        env=environment, check=True, capture_output=True, timeout=15,
-    )
+    for action in (["restart"], ["is-active", "--quiet"]):
+        subprocess.run(
+            ["systemctl", "--user", *action, "shairport-sync.service"],
+            env=environment, check=True, capture_output=True, timeout=15,
+        )
+
+
+def restart_receiver() -> None:
+    # Serialize with name updates so a manual restart cannot observe a name
+    # change before its apply or rollback has completed.
+    with _lock:
+        try:
+            restart_airplay()
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise AirPlaySettingsError("Could not restart AirPlay and confirm it is running.") from exc
 
 
 def save_name(path: Path, value: str) -> str:
